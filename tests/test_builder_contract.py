@@ -77,6 +77,30 @@ class BuilderContractTests(unittest.TestCase):
             self.write_source(rules)
             with self.subTest(rules=rules), self.assertRaises(ValueError): builder.merge_and_optimize_sources(['sample'])
 
+    def test_sukka_voice_ip_only_placeholders_preserve_cidrs(self):
+        rule = {'domain': [], 'domain_suffix': [], 'ip_cidr': ['192.0.2.0/24']}
+        voice = self.sources / 'sukka-chatgpt-voice.json'
+        voice.write_text(json.dumps({'version': 2, 'rules': [rule]}))
+        result, _ = builder.merge_and_optimize_sources(['sukka-chatgpt-voice'])
+        self.assertEqual(result['rules'], [{'ip_cidr': ['192.0.2.0/24']}])
+        self.write_source([rule])
+        with self.assertRaises(ValueError):
+            builder.merge_and_optimize_sources(['sample'])
+
+    def test_sukka_voice_invalid_values_still_fail(self):
+        voice = self.sources / 'sukka-chatgpt-voice.json'
+        for rule in (
+            {'domain': [], 'domain_suffix': [], 'ip_cidr': []},
+            {'domain': [], 'domain_suffix': [], 'ip_cidr': ['invalid']},
+            {'domain': [], 'domain_suffix': [], 'ip_cidr': [1]},
+            {'domain': None, 'domain_suffix': [], 'ip_cidr': ['192.0.2.0/24']},
+            {'domain': [], 'domain_suffix': [], 'ip_cidr': ['192.0.2.0/24'],
+             'domain_keyword': ['example']},
+        ):
+            voice.write_text(json.dumps({'version': 2, 'rules': [rule]}))
+            with self.subTest(rule=rule), self.assertRaises(ValueError):
+                builder.merge_and_optimize_sources(['sukka-chatgpt-voice'])
+
     def test_check_does_not_create_missing_outputs(self):
         before=self.snapshot()
         with self.assertRaises(AssertionError): builder.build_all(check=True)

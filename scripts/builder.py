@@ -175,6 +175,14 @@ def merge_and_optimize_sources(source_names: List[str]) -> Tuple[Dict[str, Any],
     for name in source_names:
         rules = load_source_rules(name)
         for r in rules:
+            # Sukka's IP-only AI feed may carry two empty domain placeholders.
+            # They have no matching semantics; keep this projection source- and
+            # shape-specific, preserving strict validation of all other rules.
+            if (name == "sukka-chatgpt-voice"
+                    and set(r) == {"domain", "domain_suffix", "ip_cidr"}
+                    and r["domain"] == [] and r["domain_suffix"] == []
+                    and isinstance(r["ip_cidr"], list) and r["ip_cidr"]):
+                r = {"ip_cidr": r["ip_cidr"]}
             # Extra predicates, inversion and logical groups are not an OR-list
             # of domains. Keep them intact; the compiler validates their schema.
             if set(r) - simple_fields:
