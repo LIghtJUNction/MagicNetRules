@@ -129,7 +129,7 @@
     "license_branch": "main",
     "license_path": "LICENSE",
     "min_entries": 1000,
-    "max_entries": 100000,
+    "max_entries": 125000,
     "must_not_match": [
       "play.googleapis.com",
       "android.clients.google.com",
